@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" rx="24" fill="url(#g)"/>
+  <circle cx="480" cy="90" r="110" fill="#22d3ee" fill-opacity="0.16"/>
+  <circle cx="120" cy="330" r="90" fill="#22d3ee" fill-opacity="0.1"/>
+  <rect x="48" y="48" width="136" height="28" rx="14" fill="#22d3ee" fill-opacity="0.22"/>
+  <text x="116" y="67" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#22d3ee">MARKETSPHERE</text>
+  <text x="48" y="210" font-family="system-ui,sans-serif" font-size="36" font-weight="800" fill="#f8fafc">240W USB-C Pack</text>
+  <text x="48" y="252" font-family="system-ui,sans-serif" font-size="20" font-weight="500" fill="#22d3ee">Braided Duo</text>
+  <rect x="48" y="292" width="140" height="6" rx="3" fill="#22d3ee"/>
+</svg>
