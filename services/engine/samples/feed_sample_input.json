@@ -1,0 +1,28 @@
+{
+  "seller_id": "seller-aeropulse",
+  "format": "json",
+  "rows": [
+    {
+      "raw_sku": " ap-anc-blk-01 ",
+      "title": "  AeroPulse   ANC Headphones ",
+      "brand": "AeroPulse",
+      "category": "audio",
+      "price": "$199.00",
+      "currency": "USD",
+      "stock": 42,
+      "variant_name": "Matte Black",
+      "attributes": { "Color": "Black", "Connectivity": "Bluetooth 5.3" }
+    },
+    {
+      "raw_sku": "ap-anc-slv-02",
+      "title": "AeroPulse ANC Headphones",
+      "brand": "AeroPulse",
+      "category": "tech",
+      "price": "185.00",
+      "currency": "EUR",
+      "stock": 18,
+      "variant_name": "Arctic Silver",
+      "attributes": { "Color": "Silver" }
+    }
+  ]
+}
