@@ -1,0 +1,290 @@
+openapi: 3.0.3
+info:
+  title: MarketSphere Multi-Vendor Commerce API
+  version: 1.0.0
+  description: |
+    REST API for MarketSphere (Project 04) covering customer catalog discovery, multi-warehouse stock reservations,
+    atomic multi-seller checkout, sandbox payment & shipping webhooks, returns, idempotent refunds, seller settlements,
+    and operational recovery.
+servers:
+  - url: http://localhost:4000
+    description: Local Express API
+  - url: http://localhost:3000
+    description: Next.js Reverse Proxy Origin
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          example: false
+        requestId:
+          type: string
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          example: customer@marketsphere.local
+        password:
+          type: string
+          example: MarketSphere!2026
+    CheckoutRequest:
+      type: object
+      required: [shippingAddress]
+      properties:
+        shippingAddress:
+          type: object
+          properties:
+            recipientName: { type: string, example: Aarav Patel }
+            line1: { type: string, example: 420 Market St }
+            city: { type: string, example: San Francisco }
+            state: { type: string, example: CA }
+            postalCode: { type: string, example: "94105" }
+            country: { type: string, example: US }
+            phone: { type: string, example: "555-0192" }
+        promoCode:
+          type: string
+          nullable: true
+          example: WELCOME10
+        paymentSimulationMode:
+          type: string
+          enum: [auto_approve, require_webhook, decline, duplicate_webhook_test]
+          default: auto_approve
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Service healthy
+  /ready:
+    get:
+      summary: Readiness probe checking PostgreSQL, Redis, and Python FastAPI Engine
+      responses:
+        "200":
+          description: Dependencies ready
+  /api/v1/auth/register:
+    post:
+      summary: Register a customer or seller account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, fullName]
+              properties:
+                email: { type: string }
+                password: { type: string }
+                fullName: { type: string }
+                role: { type: string, enum: [customer, seller] }
+                storeName: { type: string }
+      responses:
+        "201":
+          description: Account created with JWT access and refresh tokens
+  /api/v1/auth/login:
+    post:
+      summary: Sign in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated token pair returned
+  /api/v1/auth/refresh:
+    post:
+      summary: Rotate refresh token with reuse detection
+      responses:
+        "200":
+          description: New access and refresh tokens issued
+  /api/v1/products:
+    get:
+      summary: Search and filter catalog products
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: inStock
+          schema: { type: boolean }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [newest, price_asc, price_desc, rating] }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+      responses:
+        "200":
+          description: Paginated catalog list
+  /api/v1/products/{slug}:
+    get:
+      summary: Get product detail, SKUs, warehouse stock, and verified reviews
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Product detail object
+  /api/v1/recommendations:
+    get:
+      summary: Explainable personalized or cold-start recommendations from Python FastAPI engine
+      responses:
+        "200":
+          description: Recommended items with reason badges and feature weights
+  /api/v1/cart:
+    get:
+      summary: Retrieve customer cart and Python pricing quote
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Cart contents with discount and commission calculation
+  /api/v1/cart/items:
+    post:
+      summary: Add SKU quantity to cart
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201":
+          description: Updated cart
+  /api/v1/checkout:
+    post:
+      summary: Execute atomic checkout with stock reservation, promo guard, and payment intent
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutRequest"
+      responses:
+        "201":
+          description: Order created and stock reserved/committed
+        "409":
+          description: Insufficient stock or promotion limit reached
+  /api/v1/orders:
+    get:
+      summary: List customer orders (or all orders for support/admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Order list
+  /api/v1/orders/{id}/returns:
+    post:
+      summary: Request partial or full return for a delivered order item
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Return request created
+  /api/v1/seller/products:
+    get:
+      summary: List products owned by authenticated seller
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Seller product list
+    post:
+      summary: Create product, SKUs, and initial warehouse inventory
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201":
+          description: Product created
+  /api/v1/seller/feeds/import:
+    post:
+      summary: Normalize and import bulk CSV or JSON catalog feed via FastAPI engine
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Feed normalization report with SHA-256 deterministic digest
+  /api/v1/warehouse/suborders/{suborderId}/ship:
+    post:
+      summary: Generate sandbox shipping label and mark seller suborder shipped
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: suborderId
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Shipment created
+  /api/v1/support/returns/{id}/refund:
+    post:
+      summary: Execute idempotent refund and optional inventory restock
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      responses:
+        "200":
+          description: Refund issued or deduplicated safely
+  /api/v1/admin/settlements/generate:
+    post:
+      summary: Compute seller settlement batches with commissions and refund deductions
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201":
+          description: Settlement batches created
+  /api/v1/webhooks/payments:
+    post:
+      summary: HMAC-signed sandbox payment webhook receiver with event deduplication
+      parameters:
+        - in: header
+          name: X-Provider-Signature
+          required: true
+          schema: { type: string }
+        - in: header
+          name: X-Provider-Timestamp
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Event processed or duplicate ignored
+  /api/v1/webhooks/shipping:
+    post:
+      summary: HMAC-signed sandbox shipping carrier callback receiver
+      responses:
+        "200":
+          description: Shipment tracking updated
+  /api/v1/storage/upload:
+    post:
+      summary: Upload validated product image or CSV feed
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201":
+          description: File stored safely

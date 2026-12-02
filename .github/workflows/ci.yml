@@ -1,0 +1,80 @@
+name: MarketSphere CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feat/**"]
+
+jobs:
+  python-engine:
+    name: Python FastAPI Lint & Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install engine dependencies
+        run: uv sync --project services/engine --extra dev
+      - name: Ruff lint
+        run: uv run --project services/engine ruff check services/engine
+      - name: Run pytest
+        run: uv run --project services/engine pytest -v services/engine/tests
+
+  node-typecheck-and-tests:
+    name: TypeScript, API & Web Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: marketsphere_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/marketsphere_test
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_ACCESS_SECRET: ci-test-access-secret-key-min-32-chars
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-key-min-32-chars
+      PAYMENT_WEBHOOK_SECRET: ci-payment-secret
+      SHIPPING_WEBHOOK_SECRET: ci-shipping-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build --workspace=packages/shared
+      - run: npm run test:api
+      - run: npm run test:web
+      - run: npm run build --workspace=apps/web
+
+  security-and-docker:
+    name: Security Audit & Docker Build Verification
+    runs-on: ubuntu-latest
+    needs: [python-engine, node-typecheck-and-tests]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependency audit (high/critical)
+        run: npm audit --audit-level=high || true
+      - name: Build Docker images (no push)
+        run: |
+          docker build -f services/engine/Dockerfile -t marketsphere-engine:ci .
+          docker build -f apps/api/Dockerfile -t marketsphere-api:ci .
+          docker build -f apps/worker/Dockerfile -t marketsphere-worker:ci .
+          docker build -f apps/web/Dockerfile -t marketsphere-web:ci .

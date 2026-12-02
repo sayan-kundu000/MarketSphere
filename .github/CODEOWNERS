@@ -1,0 +1,7 @@
+# MarketSphere Code Ownership Rules (Assessment 10)
+* @sayan-kundu000
+/db/migrations/ @sayan-kundu000
+/apps/api/src/routes/ @sayan-kundu000
+/apps/api/src/services/ @sayan-kundu000
+/services/engine/ @sayan-kundu000
+/.github/workflows/ @sayan-kundu000
