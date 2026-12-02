@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      APP_ENV: staging
+      LOG_LEVEL: info
+      RESERVATION_TTL_MINUTES: 10
+  web:
+    environment:
+      NEXT_PUBLIC_APP_URL: https://staging.marketsphere.example.com

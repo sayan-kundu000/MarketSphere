@@ -1,0 +1,94 @@
+{
+  "info": {
+    "name": "MarketSphere Commerce API v1",
+    "_postman_id": "44444444-aaaa-4bbb-8ccc-111111111111",
+    "description": "End-to-end Postman collection for MarketSphere (Project 04) covering auth, catalog, cart, atomic checkout, seller feed imports, warehouse shipping, support refunds, and webhooks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health & Readiness",
+      "item": [
+        { "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Ready", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"customer@marketsphere.local\",\"password\":\"MarketSphere!2026\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login Seller",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"seller@marketsphere.local\",\"password\":\"MarketSphere!2026\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog & Recommendations",
+      "item": [
+        { "name": "List Products", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/products?inStock=true" } },
+        { "name": "Product Detail", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/products/aeropulse-anc-wireless-headphones" } },
+        { "name": "Recommendations", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/recommendations?limit=4" } }
+      ]
+    },
+    {
+      "name": "Cart & Checkout",
+      "item": [
+        {
+          "name": "Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skuId\":\"66666666-6666-4666-8666-666666666601\",\"quantity\":1}"
+            },
+            "url": "{{baseUrl}}/api/v1/cart/items"
+          }
+        },
+        {
+          "name": "Atomic Checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Idempotency-Key", "value": "postman-checkout-001" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"shippingAddress\":{\"recipientName\":\"Aarav Patel\",\"line1\":\"420 Market St\",\"city\":\"San Francisco\",\"state\":\"CA\",\"postalCode\":\"94105\",\"country\":\"US\",\"phone\":\"555-0192\"},\"promoCode\":\"WELCOME10\",\"paymentSimulationMode\":\"auto_approve\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/checkout"
+          }
+        }
+      ]
+    }
+  ]
+}

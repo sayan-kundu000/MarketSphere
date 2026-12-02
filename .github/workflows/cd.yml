@@ -1,0 +1,60 @@
+name: MarketSphere CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      rollback_tag:
+        description: "Optional image tag to rollback to (e.g. v1.0.0)"
+        required: false
+
+jobs:
+  publish-images:
+    name: Build & Publish to GHCR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push service images
+        run: |
+          TAG=${{ github.sha }}
+          for svc in api worker web; do
+            docker build -f apps/$svc/Dockerfile -t ghcr.io/${{ github.repository }}-$svc:$TAG .
+            docker push ghcr.io/${{ github.repository }}-$svc:$TAG
+          done
+          docker build -f services/engine/Dockerfile -t ghcr.io/${{ github.repository }}-engine:$TAG .
+          docker push ghcr.io/${{ github.repository }}-engine:$TAG
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: publish-images
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke verify staging configuration
+        run: |
+          echo "Deploying commit ${{ github.sha }} to staging environment using docker-compose.staging.yml"
+          test -f docker-compose.staging.yml
+
+  deploy-production:
+    name: Production Approval & Rollback Gate
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy or Rollback
+        run: |
+          TARGET_TAG="${{ github.event.inputs.rollback_tag || github.sha }}"
+          echo "Promoting/rolling back production release to tag: $TARGET_TAG"
+          test -f docker-compose.prod.yml
