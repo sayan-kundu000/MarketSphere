@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Next.js / Build outputs
+.next/
+out/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# Local runtime & binaries (Postgres data, Redis binary/dump, uploads, backups)
+.runtime/
+backups/
+uploads/
+*.log
+*.pid
+*.tsbuildinfo
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
